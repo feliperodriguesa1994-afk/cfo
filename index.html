@@ -345,7 +345,7 @@
 
 <script>
 window.CFO_API = "https://n8n.srv1821241.hstgr.cloud/webhook";
-window.CFO_VERSAO = "202611281628";
+window.CFO_VERSAO = "202611281648";
 
 var API = window.CFO_API || 'https://n8n.srv1821241.hstgr.cloud/webhook';
 var TOKEN = '', PAPEL = '', D = null;
@@ -607,15 +607,20 @@ function desenhar(){
   // De onde esse numero vem. Antes era o saldo congelado do dia em que ele
   // informou: bastava pagar uma fatura para ele ficar mentiroso.
   var elo = document.getElementById('t-caixa-origem');
-  if (D.caixa_em && D.caixa_movimento_qtd) {
-    var sinal = D.caixa_movimento < 0 ? '−' : '+';
-    elo.innerHTML = 'Você informou <b>' + brl(D.caixa_informado) + '</b> em '
-      + D.caixa_em + '. Desde então ' + sinal + ' <b>'
-      + brl(Math.abs(D.caixa_movimento)) + '</b> em ' + D.caixa_movimento_qtd
-      + ' lançamento(s) que entraram ou saíram da conta.';
-  } else if (D.caixa_em) {
-    elo.innerHTML = 'Saldo que você informou em ' + D.caixa_em
-      + '. Nada entrou nem saiu da conta desde então.';
+  if (D.caixa_em) {
+    var txt = 'Você informou <b>' + brl(D.caixa_informado) + '</b> em ' + D.caixa_em + '.';
+    if (D.caixa_movimento_qtd) {
+      txt += ' Desde então ' + (D.caixa_movimento < 0 ? '−' : '+') + ' <b>'
+           + brl(Math.abs(D.caixa_movimento)) + '</b> em ' + D.caixa_movimento_qtd
+           + ' lançamento(s) que entraram ou saíram da conta.';
+    } else {
+      txt += ' Nada entrou nem saiu da conta desde então.';
+    }
+    if (D.caixa_rendimento > 0) {
+      txt += ' Rendeu <b style="color:var(--verde)">' + brl(D.caixa_rendimento)
+           + '</b> em ' + D.caixa_dias_rendendo + ' dia(s) de CDI.';
+    }
+    elo.innerHTML = txt;
   } else {
     elo.innerHTML = '';
   }
