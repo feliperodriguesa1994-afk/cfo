@@ -44,6 +44,19 @@
   nav a.on{color:var(--tinta);background:#eef1f5;font-weight:700}
   nav a i{display:block;font-size:18px;font-style:normal;margin-bottom:1px}
   .aba{display:none} .aba.on{display:block}
+
+  /* ── O PAINEL E DE CELULAR, MAS ELE ABRE NO COMPUTADOR TAMBEM ──────
+     28/12: o print dele numa tela de 1920 mostrava o grafico destruido.
+     A causa: os SVG tem viewBox de celular e a regra e svg{width:100%}.
+     Numa tela larga o SVG estica para ~1900px e TUDO dentro dele cresce
+     junto, entao o "meta 100 mil", que tem font-size 9 em unidades do
+     viewBox, virava um texto gigante atravessando a tela, e as barras
+     ficavam altas demais para caber.
+     Nao e caso de mexer no grafico: o conteudo inteiro e desenhado para
+     uma coluna estreita. Basta nao deixar a coluna passar da largura de
+     um celular grande e centralizar na tela. */
+  #app > header, .aba { max-width: 560px; margin-left: auto; margin-right: auto; }
+  nav > * { max-width: 560px; margin: 0 auto; }
   .barra{height:10px;background:#eef1f5;border-radius:6px;overflow:hidden;margin:10px 0 6px}
   .barra i{display:block;height:100%;border-radius:6px}
   table{width:100%;border-collapse:collapse;font-size:14px}
@@ -360,7 +373,7 @@
 
 <script>
 window.CFO_API = "https://n8n.srv1821241.hstgr.cloud/webhook";
-window.CFO_VERSAO = "202612281824";
+window.CFO_VERSAO = "202612281835";
 
 var API = window.CFO_API || 'https://n8n.srv1821241.hstgr.cloud/webhook';
 var TOKEN = '', PAPEL = '', D = null;
@@ -1043,6 +1056,16 @@ function desenharPlano(){
   var menor = M[0], maior = M[0];
   for (var k=0;k<M.length;k++){ if (M[k].valor < menor.valor) menor = M[k];
                                 if (M[k].valor > maior.valor) maior = M[k]; }
+  // 28/12: a frase dizia "o salto de out/27 e a venda do leilao", e o salto
+  // e em SETEMBRO. A culpa era de usar 'maior', que e o mes de maior VALOR
+  // (out/27, porque depois do salto o dinheiro so rende e continua subindo),
+  // quando o que a frase descreve e o mes do maior PULO. Sao coisas
+  // diferentes sempre que a curva sobe de novo depois do evento.
+  var salto = M[1] || M[0], pulo = -Infinity;
+  for (var k2 = 1; k2 < M.length; k2++) {
+    var d2 = M[k2].valor - M[k2-1].valor;
+    if (d2 > pulo) { pulo = d2; salto = M[k2]; }
+  }
   document.getElementById('p-leitura').innerHTML =
     // 28/12: este texto dizia que a queda era "o enxoval e a bebe entrando".
     // O enxoval JA FOI COMPRADO: nao e um gasto que ainda vem, e sim fatura de
@@ -1051,7 +1074,7 @@ function desenharPlano(){
     'O patrimônio <b>cai até ' + menor.mes + '</b> (' + brl(menor.valor)
     + ') antes de subir. É o enxoval, que já foi comprado e está sendo pago nas '
     + 'faturas, mais o custo mensal da bebê: está no plano, não é erro. '
-    + 'O salto de ' + maior.mes + ' é a venda do leilão, que no mesmo mês quita o carro.';
+    + 'O salto de ' + salto.mes + ' é a venda do leilão, que no mesmo mês quita o carro.';
 
   if (D.pior_saldo) {
     // 28/12: este bloco dizia SEMPRE que sobrava dinheiro em cima da reserva e
@@ -1347,8 +1370,16 @@ function comprar(){
 })();
 </script>
 <script>
-// Se o servidor ja tem versao mais nova que a que esta aberta, recarrega
-// uma vez so. A trava no sessionStorage impede laco infinito.
+// Se o servidor ja tem versao mais nova que a que esta aberta, troca
+// para ela. A trava no sessionStorage impede laco infinito.
+//
+// 28/12: este bloco JA detectava a versao nova e mesmo assim ele ficou
+// vendo a tela velha. O motivo: location.reload() NAO fura o cache do
+// navegador. O GitHub Pages manda o index.html com cache de minutos, e
+// o reload era atendido pela copia guardada: a pagina se recarregava e
+// voltava identica, para sempre. A deteccao funcionava, a troca e que
+// nao. Agora ele navega para a MESMA pagina com ?v=<versao> na URL, que
+// e um endereco que o navegador nunca viu e por isso tem de buscar.
 (function(){
   try {
     if (sessionStorage.getItem("cfo_recarregou") === window.CFO_VERSAO) return;
@@ -1358,7 +1389,7 @@ function comprar(){
         var m = t.match(/CFO_VERSAO = "(\d+)"/);
         if (m && m[1] !== window.CFO_VERSAO) {
           sessionStorage.setItem("cfo_recarregou", m[1]);
-          location.reload();
+          location.replace(location.pathname + "?v=" + m[1] + location.hash);
         }
       }).catch(function(){});
   } catch (e) {}
