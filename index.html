@@ -171,9 +171,12 @@
       <div class="nota" id="t-piso">—</div>
     </div>
     <div class="carta">
-      <h2>Patrimônio</h2>
-      <div id="lista-patrimonio"></div>
-      <div class="mini" id="t-fgts"></div>
+      <h2>Patrimônio, item a item</h2>
+      <div class="grande" id="pat-total">—</div>
+      <div class="nota">Tudo o que é de vocês, somado. O que dá para usar hoje
+        e o que existe mas está parado até virar dinheiro.</div>
+      <div id="pat-detalhe" style="margin-top:12px"></div>
+      <div class="mini" id="t-fgts" style="margin-top:10px"></div>
     </div>
     <div class="carta" id="carta-faturas" style="display:none">
       <h2>Faturas deste mês</h2>
@@ -354,7 +357,7 @@
 
 <script>
 window.CFO_API = "https://n8n.srv1821241.hstgr.cloud/webhook";
-window.CFO_VERSAO = "202612281712";
+window.CFO_VERSAO = "202612281729";
 
 var API = window.CFO_API || 'https://n8n.srv1821241.hstgr.cloud/webhook';
 var TOKEN = '', PAPEL = '', D = null;
@@ -671,15 +674,43 @@ function desenhar(){
     + brl(D.caixa-D.piso) + '</b><br>Em fevereiro a reserva sobe para <b>'
     + brl(D.piso_bebe) + '</b>, com a bebê.';
 
-  var CORES = {'Caixa':'var(--verde)','Ações e fundos':'var(--azul)','Imóvel de leilão':'var(--lilas)'};
-  var h='';
-  for (var i=0;i<D.patrimonio.length;i++)
-    h += '<div class="linha"><span>'+D.patrimonio[i].nome+'</span><b style="color:'
-       + (CORES[D.patrimonio[i].nome]||'var(--tinta)')+'">'+brl(D.patrimonio[i].valor)+'</b></div>';
-  h += '<div class="linha"><span><b>TOTAL</b></span><b>'+brl(D.patrimonio_total)+'</b></div>';
-  document.getElementById('lista-patrimonio').innerHTML = h;
+  // ── PATRIMONIO ITEM A ITEM ──
+  // 28/12, pedido dele: "temos que saber o que e cada e ter o geral, como se
+  // fosse uma fatura detalhada". Antes esta lista mostrava 3 linhas e um TOTAL
+  // que nao era o patrimonio dele: era so a parte que conta para a meta. O
+  // carro e o FGTS, que juntos passam de 140 mil, nao apareciam em lugar
+  // nenhum. A linha dizia TOTAL, entao a tela estava mentindo por omissao.
+  var PD = D.patrimonio_detalhado;
+  if (PD) {
+    document.getElementById('pat-total').textContent = brl(PD.total);
+    var grupo = function (titulo, itens, total, cor, rodape) {
+      var s = '<div style="margin-top:14px"><div style="display:flex;'
+            + 'justify-content:space-between;align-items:baseline;gap:8px">'
+            + '<span style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;'
+            + 'color:var(--fraco)">' + titulo + '</span>'
+            + '<b style="color:' + cor + ';white-space:nowrap">' + brl(total) + '</b></div>';
+      for (var k=0;k<itens.length;k++){
+        s += '<div style="display:flex;justify-content:space-between;gap:8px;'
+           + 'padding:7px 0;border-bottom:1px solid rgba(128,128,128,.14)">'
+           + '<span>' + itens[k].nome
+           + (itens[k].nota ? '<br><span class="mini">' + itens[k].nota + '</span>' : '')
+           + '</span><b style="white-space:nowrap">' + brl(itens[k].valor) + '</b></div>';
+      }
+      return s + (rodape ? '<div class="mini" style="margin-top:7px">' + rodape + '</div>' : '')
+               + '</div>';
+    };
+    var h = grupo('Dá para usar hoje', PD.liquido, PD.liquido_total, 'var(--verde)',
+                  'Isto é o que paga fatura e aguenta um susto.')
+          + grupo('Parado, até virar dinheiro', PD.preso, PD.preso_total, 'var(--azul)',
+                  'Existe e é de vocês, mas não dá para gastar hoje.')
+          + '<div class="linha" style="margin-top:14px;border-top:2px solid rgba(128,128,128,.3);'
+          + 'padding-top:10px"><span><b>TUDO SOMADO</b></span><b>' + brl(PD.total) + '</b></div>';
+    document.getElementById('pat-detalhe').innerHTML = h;
+  }
   document.getElementById('t-fgts').textContent =
-    'O FGTS de ' + brl(D.fgts) + ' fica fora: só vira dinheiro na venda, em setembro de 2027.';
+    'A meta dos 100 mil conta só caixa, investimentos e o imóvel do leilão: '
+    + 'o carro e o FGTS ficam de fora dela de propósito, para a meta medir '
+    + 'dinheiro e não bem parado.';
 
   var t='';
   for (var m=0;m<D.meses.length;m++){
@@ -845,7 +876,16 @@ function desenharPlano(){
   document.getElementById('p-hoje').textContent = brl(pat);
   document.getElementById('p-barra').style.width = Math.min(100, 100*pat/meta) + '%';
   document.getElementById('p-falta').innerHTML =
+    // 28/12: esta barra e o UNICO lugar do painel que fala de patrimonio,
+    // cercada de blocos que falam de caixa. Sem dizer o que entra na conta,
+    // da para ler aquele numero como dinheiro em conta, que e quase o dobro do
+    // que ele tem. Agora a propria barra diz o que conta e o que nao conta.
     Math.round(100*pat/meta) + '% da meta · faltam <b>' + brl(Math.max(0, meta-pat)) + '</b>'
+    + '<br>Isto é <b>patrimônio, não dinheiro em conta</b>: soma caixa, '
+    + 'investimentos e o imóvel do leilão.'
+    + (D.patrimonio_detalhado ? ' O carro e o FGTS ficam fora desta meta; '
+       + 'com eles, o patrimônio de voces é <b>'
+       + brl(D.patrimonio_detalhado.total) + '</b>.' : '')
     + (D.cruza_meta ? '<br>Do jeito que está, voces cruzam os 100 mil em <b>'
        + D.cruza_meta + '</b>.' : '');
 
