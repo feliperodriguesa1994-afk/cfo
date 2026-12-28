@@ -357,7 +357,7 @@
 
 <script>
 window.CFO_API = "https://n8n.srv1821241.hstgr.cloud/webhook";
-window.CFO_VERSAO = "202612281743";
+window.CFO_VERSAO = "202612281755";
 
 var API = window.CFO_API || 'https://n8n.srv1821241.hstgr.cloud/webhook';
 var TOKEN = '', PAPEL = '', D = null;
@@ -662,10 +662,18 @@ function desenhar(){
     };
     document.getElementById('carta-carro').style.display = 'block';
     document.getElementById('lista-carro').innerHTML =
-      lin('Vale hoje (tabela FIPE)', C.fipe)
+      // 28/12, decisao dele: contar o carro com 30% abaixo da FIPE, porque
+      // FIPE e preco de anuncio e nao preco de venda. A linha do desagio fica
+      // VISIVEL: esconder o desconto e tao ruim quanto nao dar o desconto.
+      lin('Vale na tabela FIPE', C.fipe)
+      + (C.realizavel ? lin('Desconto de 30% para vender rápido',
+          -(C.fipe - C.realizavel), 'var(--vermelho)')
+        + lin('Venderia por', C.realizavel) : '')
       + lin('Ainda devo (' + C.parcelas_restantes + ' parcelas)', -C.devendo, 'var(--vermelho)')
       + lin('<b>O que é seu</b>', C.seu, 'var(--verde)')
-      + lin('IPVA + licenciamento, em janeiro', -(C.ipva_ano + C.licenciamento), 'var(--vermelho)');
+      + lin('IPVA + licenciamento, em janeiro', -(C.ipva_ano + C.licenciamento), 'var(--vermelho)')
+      + '<div class="mini" style="margin-top:8px">O IPVA sai da FIPE cheia: '
+      + 'imposto não dá desconto.</div>';
   }
   document.getElementById('b-piso').style.width =
     Math.min(100, 100*D.piso/Math.max(D.caixa,D.piso)) + '%';
