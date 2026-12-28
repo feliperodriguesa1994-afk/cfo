@@ -94,8 +94,21 @@
   .dica{border-left:4px solid var(--linha);padding:3px 0 3px 12px;margin:14px 0}
   .dica b{display:block;font-size:15px;margin-bottom:2px}
   .dica span{font-size:13px;color:var(--cinza)}
-  .meta{height:16px;background:#eef1f5;border-radius:8px;overflow:hidden;margin:10px 0 6px}
-  .meta i{display:block;height:100%;background:var(--verde);border-radius:8px}
+  /* 28/12: numa tela larga a barra parecia quase cheia mesmo com 44%,
+     porque a PISTA cinza ia ate a borda do card e so o verde parava no
+     meio. Sem nada marcando onde e o fim, o olho le a pista inteira como
+     "o quanto falta pouco". Agora o fim da barra se identifica: um traco
+     e o rotulo "100 mil" ancorados na ponta direita. */
+  .meta{position:relative;height:16px;background:#eef1f5;border-radius:8px;
+        margin:10px 0 22px}
+  .meta i{display:block;height:100%;background:var(--verde);border-radius:8px;
+          max-width:100%}
+  .meta::after{content:'';position:absolute;right:0;top:-3px;bottom:-3px;
+               width:2px;background:var(--verde);border-radius:1px}
+  .meta b{position:absolute;right:0;top:20px;font-size:11px;font-weight:600;
+          color:var(--verde);white-space:nowrap}
+  .meta u{position:absolute;left:0;top:20px;font-size:11px;color:#9aa3ad;
+          text-decoration:none}
   svg{width:100%;height:auto;display:block}
   .foto{border:2px dashed var(--linha);border-radius:14px;padding:18px;text-align:center;
         margin-bottom:16px;background:#fff;cursor:pointer}
@@ -245,7 +258,7 @@
       <h2>A meta: R$ 100 mil</h2>
       <div class="mini" style="margin-bottom:2px">DINHEIRO DE VERDADE, hoje</div>
       <div class="grande" id="p-hoje">—</div>
-      <div class="meta"><i id="p-barra"></i></div>
+      <div class="meta"><i id="p-barra"></i><u>hoje</u><b id="p-marca">R$ 100 mil</b></div>
       <div class="nota" id="p-falta">—</div>
       <div id="p-completo" style="margin-top:14px;padding-top:12px;
            border-top:1px solid rgba(128,128,128,.2)"></div>
@@ -373,7 +386,7 @@
 
 <script>
 window.CFO_API = "https://n8n.srv1821241.hstgr.cloud/webhook";
-window.CFO_VERSAO = "202612281835";
+window.CFO_VERSAO = "202612281840";
 
 var API = window.CFO_API || 'https://n8n.srv1821241.hstgr.cloud/webhook';
 var TOKEN = '', PAPEL = '', D = null;
@@ -930,6 +943,11 @@ function desenharPlano(){
   var pat = PD ? PD.liquido_total : D.patrimonio_total, meta = D.meta || 100000;
   document.getElementById('p-hoje').textContent = brl(pat);
   document.getElementById('p-barra').style.width = Math.min(100, 100*pat/meta) + '%';
+  // O rotulo da ponta sai da meta de verdade, nao do texto "100 mil"
+  // escrito a mao: se um dia a meta mudar, a marca muda junto.
+  document.getElementById('p-marca').textContent =
+    'R$ ' + (meta >= 1000 ? (meta / 1000).toLocaleString('pt-BR') + ' mil' : brl(meta));
+
   document.getElementById('p-falta').innerHTML =
     // 28/12: esta barra e o UNICO lugar do painel que fala de patrimonio,
     // cercada de blocos que falam de caixa. Sem dizer o que entra na conta,
