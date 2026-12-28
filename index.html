@@ -354,7 +354,7 @@
 
 <script>
 window.CFO_API = "https://n8n.srv1821241.hstgr.cloud/webhook";
-window.CFO_VERSAO = "202612281708";
+window.CFO_VERSAO = "202612281712";
 
 var API = window.CFO_API || 'https://n8n.srv1821241.hstgr.cloud/webhook';
 var TOKEN = '', PAPEL = '', D = null;
@@ -954,9 +954,14 @@ function desenharPlano(){
   for (var k=0;k<M.length;k++){ if (M[k].valor < menor.valor) menor = M[k];
                                 if (M[k].valor > maior.valor) maior = M[k]; }
   document.getElementById('p-leitura').innerHTML =
+    // 28/12: este texto dizia que a queda era "o enxoval e a bebe entrando".
+    // O enxoval JA FOI COMPRADO: nao e um gasto que ainda vem, e sim fatura de
+    // cartao que ja esta lancada. Manter a frase velha fazia o painel explicar
+    // a queda por um motivo que nao existe mais.
     'O patrimônio <b>cai até ' + menor.mes + '</b> (' + brl(menor.valor)
-    + ') antes de subir. Isso é o enxoval e a bebê entrando: está no plano, não é erro. '
-    + 'O salto de ' + maior.mes + ' é a venda do leilão.';
+    + ') antes de subir. É o enxoval, que já foi comprado e está sendo pago nas '
+    + 'faturas, mais o custo mensal da bebê: está no plano, não é erro. '
+    + 'O salto de ' + maior.mes + ' é a venda do leilão, que no mesmo mês quita o carro.';
 
   if (D.pior_saldo) {
     // 28/12: este bloco dizia SEMPRE que sobrava dinheiro em cima da reserva e
