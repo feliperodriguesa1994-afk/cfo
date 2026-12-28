@@ -229,10 +229,13 @@
   <!-- ============ PLANO ============ -->
   <section id="plano" class="aba">
     <div class="carta">
-      <h2>A meta: R$ 100 mil de patrimônio</h2>
+      <h2>A meta: R$ 100 mil</h2>
+      <div class="mini" style="margin-bottom:2px">DINHEIRO DE VERDADE, hoje</div>
       <div class="grande" id="p-hoje">—</div>
       <div class="meta"><i id="p-barra"></i></div>
       <div class="nota" id="p-falta">—</div>
+      <div id="p-completo" style="margin-top:14px;padding-top:12px;
+           border-top:1px solid rgba(128,128,128,.2)"></div>
     </div>
     <div class="carta">
       <h2>O mês mais apertado</h2>
@@ -357,7 +360,7 @@
 
 <script>
 window.CFO_API = "https://n8n.srv1821241.hstgr.cloud/webhook";
-window.CFO_VERSAO = "202612281755";
+window.CFO_VERSAO = "202612281824";
 
 var API = window.CFO_API || 'https://n8n.srv1821241.hstgr.cloud/webhook';
 var TOKEN = '', PAPEL = '', D = null;
@@ -748,14 +751,36 @@ function desenhar(){
   document.getElementById('campos-saldos').innerHTML = s;
   document.getElementById('lista-saldos').innerHTML = sl;
 
-  document.getElementById('e-gasto').textContent = brl(D.enxoval_gasto);
+  // Se o enxoval acabou mas nada foi registrado aqui, o numero grande seria
+  // R$ 0,00 em cima da frase "esta fechado": a tela se contradizendo. Ele
+  // comprou direto no cartao e nao lancou item a item no app, entao o valor
+  // vive nas faturas e nao aqui. Melhor nao mostrar numero nenhum do que
+  // mostrar zero e deixar parecer que nao gastou.
+  var eGrande = document.getElementById('e-gasto');
+  if (D.enxoval_concluido && !D.enxoval_gasto) {
+    eGrande.textContent = 'Comprado';
+    eGrande.style.color = 'var(--verde)';
+  } else {
+    eGrande.textContent = brl(D.enxoval_gasto);
+  }
   var pe = Math.min(100, 100*D.enxoval_gasto/D.enxoval_teto);
   var be = document.getElementById('e-barra');
   be.style.width = pe+'%';
   be.style.background = pe<80 ? 'var(--verde)' : (pe<100 ? 'var(--amarelo)' : 'var(--vermelho)');
-  document.getElementById('e-resta').innerHTML =
-    'de um teto de <b>'+brl(D.enxoval_teto)+'</b> · ainda cabem <b>'
-    + brl(D.enxoval_teto-D.enxoval_gasto)+'</b>';
+  // 28/12, ele: "ainda no plano fala do enxoval, visto que ja foi". Esta
+  // linha dizia SEMPRE "ainda cabem X", convidando a gastar um dinheiro que
+  // ja saiu. O enxoval esta comprado e sendo pago nas faturas.
+  document.getElementById('e-resta').innerHTML = D.enxoval_concluido
+    ? '<b style="color:var(--verde)">O enxoval está fechado.</b> Foi comprado '
+      + 'direto no cartão e está sendo pago nas faturas, então não há item '
+      + 'lançado aqui e não há mais gasto previsto no plano. '
+      + 'O teto que vocês tinham combinado era ' + brl(D.enxoval_teto) + '.'
+    : 'de um teto de <b>'+brl(D.enxoval_teto)+'</b> · ainda cabem <b>'
+      + brl(D.enxoval_teto-D.enxoval_gasto)+'</b>';
+  if (D.enxoval_concluido) {
+    be.style.background = 'var(--verde)';
+    be.style.width = '100%';
+  }
   var te='';
   for (var e=0;e<D.enxoval.length;e++)
     te += '<tr><td>'+D.enxoval[e].item+'<div class="mini">'+D.enxoval[e].parcelas+'x de '
@@ -880,25 +905,42 @@ function montarAporte(){
 }
 
 function desenharPlano(){
-  var pat = D.patrimonio_total, meta = D.meta || 100000;
+  // 28/12, ele: "coloca que o patrimonio e 70K mas nao e de verdade.. ali
+  // deveria ter patrimonio em R$ que e na conta e Patrimonio contando com as
+  // demais coisas". Estava certo: o numero que estava la era um valor do meio, nem
+  // dinheiro nem patrimonio, que nao queria dizer nada. Agora sao DOIS
+  // numeros, cada um com o seu nome.
+  var PD = D.patrimonio_detalhado;
+  // M vinha depois e eu usava antes: em JavaScript 'var' sobe mas o VALOR
+  // nao, entao M seria undefined e a frase quebraria calada. Subi a linha.
+  var M = D.patrimonio_meses || [];
+  var pat = PD ? PD.liquido_total : D.patrimonio_total, meta = D.meta || 100000;
   document.getElementById('p-hoje').textContent = brl(pat);
   document.getElementById('p-barra').style.width = Math.min(100, 100*pat/meta) + '%';
   document.getElementById('p-falta').innerHTML =
     // 28/12: esta barra e o UNICO lugar do painel que fala de patrimonio,
     // cercada de blocos que falam de caixa. Sem dizer o que entra na conta,
-    // da para ler aquele numero como dinheiro em conta, que e quase o dobro do
+    // da para ler aquele numero como dinheiro em conta, sendo quase o dobro do
     // que ele tem. Agora a propria barra diz o que conta e o que nao conta.
     Math.round(100*pat/meta) + '% da meta · faltam <b>' + brl(Math.max(0, meta-pat)) + '</b>'
-    + '<br>Isto é <b>patrimônio, não dinheiro em conta</b>: soma caixa, '
-    + 'investimentos e o imóvel do leilão.'
-    + (D.patrimonio_detalhado ? ' O carro e o FGTS ficam fora desta meta; '
-       + 'com eles, o patrimônio de voces é <b>'
-       + brl(D.patrimonio_detalhado.total) + '</b>.' : '')
-    + (D.cruza_meta ? '<br>Do jeito que está, voces cruzam os 100 mil em <b>'
-       + D.cruza_meta + '</b>.' : '');
+    + '<br>É o que está na conta mais a carteira: dinheiro que dá para usar.'
+    + (D.cruza_meta
+        ? '<br>Do jeito que está, voces cruzam os 100 mil em <b>' + D.cruza_meta + '</b>.'
+        : (M.length ? '<br>Dentro deste plano voces <b>não</b> chegam aos 100 mil: '
+             + 'o ponto mais alto é <b>' + brl(M[M.length-1].valor) + '</b> em '
+             + M[M.length-1].mes + '.' : ''));
+  if (PD) {
+    document.getElementById('p-completo').innerHTML =
+      '<div class="mini">E O PATRIMÔNIO COMPLETO</div>'
+      + '<div style="font-size:26px;font-weight:700;margin:2px 0 4px">'
+      + brl(PD.total) + '</div>'
+      + '<div class="nota">Os ' + brl(PD.liquido_total) + ' acima, mais '
+      + brl(PD.preso_total) + ' que existe mas está parado: o carro já com '
+      + 'desconto de 30%, o imóvel do leilão e o FGTS. '
+      + 'Está tudo aberto na aba Hoje.</div>';
+  }
 
   // grafico simples, desenhado na mao: sem biblioteca, abre offline
-  var M = D.patrimonio_meses || [];
   if (!M.length) return;
   var L = 340, A = 150, pe = 22, topo = Math.max(meta, Math.max.apply(null,
       M.map(function(m){ return m.valor; }))) * 1.08;
@@ -1015,7 +1057,7 @@ function desenharPlano(){
     // 28/12: este bloco dizia SEMPRE que sobrava dinheiro em cima da reserva e
     // pintava a diferenca de verde. Desde que a projecao voltou a ser
     // conservadora essa diferenca e NEGATIVA, e o painel ia anunciar em verde
-    // que "sobram um valor negativo", que e o contrario da verdade. Agora o texto
+    // que "sobram" um valor NEGATIVO, que e o contrario da verdade. Agora o texto
     // muda de lado conforme o sinal.
     var folgaPior = D.pior_saldo.caixa - D.pior_saldo.piso;
     var meses = D.pior_saldo.custo_mes
